@@ -22,5 +22,11 @@ contextBridge.exposeInMainWorld('ctrlAPI', {
   setConfig: (c) => ipcRenderer.invoke('set-config', c),
   setAutoStart: (on) => ipcRenderer.send('set-autostart', on),
   audit: (evt) => ipcRenderer.send('audit', evt),
-  getAudit: () => ipcRenderer.invoke('get-audit')
+  getAudit: () => ipcRenderer.invoke('get-audit'),
+  // permissions + self-test
+  checkAccess: () => ipcRenderer.invoke('check-access'),
+  promptAccess: () => ipcRenderer.send('prompt-access'),
+  openAccessSettings: () => ipcRenderer.send('open-access-settings'),
+  openScreenSettings: () => ipcRenderer.send('open-screen-settings'),
+  testCursor: () => ipcRenderer.invoke('test-cursor')
 });

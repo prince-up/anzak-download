@@ -98,6 +98,11 @@
   .tab.active{background:var(--grad);color:#241c3a}
   .tabpane{display:none}
   .tabpane.active{display:block;animation:fadein .25s ease}
+  .access-card{background:linear-gradient(135deg,rgba(249,115,22,.16),rgba(239,68,68,.12));border:1px solid rgba(249,115,22,.5);
+    border-radius:1rem;padding:1.1rem;margin-top:.95rem}
+  .ac-title{font-weight:700;color:#fdba74;margin-bottom:.35rem}
+  .ac-body{color:var(--muted);font-size:.88rem;margin-bottom:.8rem}
+  .ac-btns{display:flex;gap:.5rem;flex-wrap:wrap}
   @keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 </style>
 </head>
@@ -119,6 +124,16 @@
       <span class="rec"></span>
       <span id="bannerText">Remote control is ON — a viewer can move your mouse &amp; type.</span>
       <button class="btn danger" id="bannerStop" style="width:auto;min-height:2.3rem;margin-left:auto">Stop control</button>
+    </div>
+
+    <div class="access-card" id="accessCard" style="display:none">
+      <div class="ac-title">⚠ Grant permission to enable control</div>
+      <div class="ac-body" id="accessBody">macOS needs you to allow this app before a viewer can control the mouse &amp; keyboard.</div>
+      <div class="ac-btns">
+        <button class="btn orange" id="openAccess" style="width:auto;min-height:2.5rem">Open Accessibility settings</button>
+        <button class="btn ghost" id="openScreen" style="width:auto;min-height:2.5rem">Screen Recording</button>
+        <button class="btn ghost" id="recheckAccess" style="width:auto;min-height:2.5rem">Re-check</button>
+      </div>
     </div>
 
     <div class="card hero-card">
@@ -153,6 +168,7 @@
       <div class="warn" id="nutWarn" style="display:none"></div>
       <div style="margin-top:1rem;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap">
         <button class="btn orange" id="sendClip" style="width:auto;min-height:2.5rem">Send my clipboard</button>
+        <button class="btn ghost" id="testCursor" style="width:auto;min-height:2.5rem">Test cursor</button>
         <span class="muted" id="clipStatus" style="font-size:.8rem"></span>
       </div>
     </div>
@@ -509,6 +525,34 @@
   updateControlHint();
   // macOS permission hint
   if(navigator.platform.indexOf("Mac")>=0){ el("permHint").textContent="On macOS, allow this app under System Settings → Privacy & Security → Accessibility and Screen Recording."; }
+
+  // ---- Permission detection (macOS) ----
+  function checkAccess(){
+    if(!window.ctrlAPI.checkAccess) return;
+    window.ctrlAPI.checkAccess().then(function(a){
+      if(!a || !a.mac){ el("accessCard").style.display="none"; return; }
+      var needAcc=!a.accessibility, needScr=(a.screen!=="granted");
+      if(needAcc || needScr){
+        el("accessCard").style.display="";
+        el("accessBody").textContent = needAcc
+          ? "Turn on Accessibility for “Anazk AI Control Host”, then quit & reopen the app — without it a viewer's clicks & typing won't reach this Mac."
+          : "Turn on Screen Recording for “Anazk AI Control Host”, then reopen the app so your screen can be shared.";
+        el("openScreen").style.display = needScr ? "" : "none";
+      } else { el("accessCard").style.display="none"; }
+    });
+  }
+  el("openAccess").addEventListener("click", function(){ window.ctrlAPI.promptAccess(); window.ctrlAPI.openAccessSettings(); });
+  el("openScreen").addEventListener("click", function(){ window.ctrlAPI.openScreenSettings(); });
+  el("recheckAccess").addEventListener("click", checkAccess);
+  el("testCursor").addEventListener("click", function(){
+    el("clipStatus").textContent="Moving cursor…";
+    window.ctrlAPI.testCursor().then(function(r){
+      el("clipStatus").textContent = (r&&r.ok) ? "Cursor moved — injection works ✓" : ("Cursor did NOT move — grant Accessibility. "+((r&&r.error)||""));
+      if(!(r&&r.ok)) checkAccess();
+    });
+  });
+  checkAccess();
+  window.addEventListener("focus", checkAccess);
 })();
 </script>
 </body>

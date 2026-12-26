@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, session, desktopCapturer, ipcMain, clipboard, dialog } = require('electron');
+const { app, BrowserWindow, session, desktopCapturer, ipcMain, clipboard, dialog, systemPreferences, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -129,6 +129,33 @@ app.whenReady().then(() => {
     try { app.setLoginItemSettings({ openAtLogin: !!on, name: 'Anazk AI Control Host' }); } catch (e) {}
   });
   ipcMain.on('audit', (_e, evt) => appendAudit(evt || {}));
+
+  // ---- macOS permission checks + a cursor self-test ----
+  ipcMain.handle('check-access', () => {
+    if (process.platform !== 'darwin') return { mac: false, accessibility: true, screen: 'granted' };
+    let acc = false, scr = 'unknown';
+    try { acc = systemPreferences.isTrustedAccessibilityClient(false); } catch (e) {}
+    try { scr = systemPreferences.getMediaAccessStatus('screen'); } catch (e) {}
+    return { mac: true, accessibility: acc, screen: scr };
+  });
+  ipcMain.on('prompt-access', () => { try { if (process.platform === 'darwin') systemPreferences.isTrustedAccessibilityClient(true); } catch (e) {} });
+  ipcMain.on('open-access-settings', () => {
+    if (process.platform === 'darwin') shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility');
+  });
+  ipcMain.on('open-screen-settings', () => {
+    if (process.platform === 'darwin') shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture');
+  });
+  // Move the cursor to the screen centre so the user can SEE if injection works.
+  ipcMain.handle('test-cursor', async () => {
+    if (!nut) return { ok: false, error: 'injection module not loaded' };
+    try {
+      const w = await nut.screen.width(), h = await nut.screen.height();
+      await nut.mouse.setPosition(new nut.Point(Math.round(w / 2), Math.round(h / 2)));
+      await new Promise(r => setTimeout(r, 250));
+      await nut.mouse.setPosition(new nut.Point(Math.round(w / 2) + 120, Math.round(h / 2) + 80));
+      return { ok: true };
+    } catch (e) { return { ok: false, error: e.message }; }
+  });
   ipcMain.handle('get-audit', () => {
     try { return fs.readFileSync(auditPath(), 'utf8').trim().split('\n').slice(-200).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean).reverse(); }
     catch (e) { return []; }
