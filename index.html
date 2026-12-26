@@ -33,6 +33,20 @@
   .card p{margin:0;color:var(--muted);font-size:.92rem}
   .note{margin-top:2.4rem;background:rgba(124,58,237,.06);border:1px solid rgba(124,58,237,.18);border-radius:1rem;padding:1.2rem 1.4rem;text-align:left;color:var(--muted);font-size:.92rem}
   .note b{color:var(--text)}
+  .guide{margin-top:3rem;text-align:left}
+  .guide h2{font-family:"Space Grotesk",Inter,sans-serif;font-size:1.6rem;text-align:center;margin:0 0 .4rem}
+  .guide .lead{color:var(--muted);text-align:center;margin:0 0 1.8rem}
+  .os-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
+  @media(max-width:720px){.os-grid{grid-template-columns:1fr}}
+  .os{background:var(--surface);border:1px solid var(--line);border-radius:1rem;padding:1.4rem;box-shadow:0 20px 50px -40px rgba(40,20,80,.4)}
+  .os h3{display:flex;align-items:center;gap:.5rem;margin:0 0 .9rem;font-size:1.1rem}
+  .os ol{margin:0;padding-left:1.1rem;color:var(--text)}
+  .os li{margin:0 0 .7rem;font-size:.93rem}
+  .os li b{color:var(--text)}
+  .cmd{display:block;margin:.5rem 0 .2rem;background:#15102b;color:#e9e4ff;border-radius:.6rem;padding:.6rem .8rem;font-family:ui-monospace,Menlo,monospace;font-size:.82rem;overflow-x:auto;white-space:pre;border:1px solid #2a2350}
+  .warnbox{margin-top:.6rem;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.4);border-radius:.6rem;padding:.55rem .75rem;font-size:.85rem;color:#a16207}
+  .perm{margin-top:1.4rem;background:rgba(124,58,237,.06);border:1px solid rgba(124,58,237,.18);border-radius:.9rem;padding:1rem 1.2rem;font-size:.9rem;color:var(--muted)}
+  .perm b{color:var(--text)}
   a.inline{color:var(--accent);font-weight:600;text-decoration:none}
   code{background:#efeafb;border:1px solid var(--line);padding:.1rem .4rem;border-radius:.3rem;font-size:.9em}
   footer{color:var(--muted);font-size:.84rem;margin-top:2.6rem}
@@ -62,11 +76,46 @@
       <div class="card"><div class="n">3</div><h3>Allow control</h3><p>Flip <b>Allow remote control</b> on. They click <b>Request control</b> and can use your mouse & keyboard.</p></div>
     </div>
 
-    <div class="note">
-      <b>You stay in control.</b> Control is off until you allow it, a visible banner stays up the whole time, and one click stops it instantly.
-      On macOS, allow the app under <b>System Settings → Privacy &amp; Security → Accessibility</b> and <b>Screen Recording</b>.
-      <br><br>
-      Prefer to run from source? Grab the code in <a class="inline" href="https://github.com/prince-up/anazk-ai-screen-share/tree/main/control-host">control-host</a> and run <code>npm install &amp;&amp; npm start</code>.
+    <div class="guide" id="install">
+      <h2>Installation &amp; setup</h2>
+      <p class="lead">Takes about a minute. The app is open-source and not yet notarized, so your OS shows a one-time warning — here is how to get past it safely.</p>
+      <div class="os-grid">
+        <div class="os">
+          <h3>🍎 macOS</h3>
+          <ol>
+            <li>Open the downloaded <b>.dmg</b> and drag <b>Anazk AI Control Host</b> into <b>Applications</b>.</li>
+            <li>First launch may say <b>“…is damaged and can’t be opened.”</b> It isn’t damaged — macOS just quarantines unsigned apps. Open <b>Terminal</b> and run:
+              <code class="cmd">xattr -cr "/Applications/Anazk AI Control Host.app"</code>
+            </li>
+            <li>Open the app again from <b>Applications</b> (or right-click → <b>Open</b>).</li>
+            <li>Grant permissions so control works: <b>System Settings → Privacy &amp; Security</b> → enable the app under <b>Screen Recording</b> and <b>Accessibility</b>, then quit &amp; reopen.</li>
+          </ol>
+          <div class="warnbox">Only run this command for apps you trust — it clears the download quarantine flag on that one app.</div>
+        </div>
+        <div class="os">
+          <h3>🪟 Windows</h3>
+          <ol>
+            <li>Run the downloaded <b>.exe</b> installer.</li>
+            <li>If <b>Windows SmartScreen</b> appears, click <b>More info → Run anyway</b> (shown because the build isn’t code-signed yet).</li>
+            <li>Finish the installer and launch <b>Anazk AI Control Host</b>.</li>
+            <li>No extra permissions needed. To control apps that run as administrator, start the host as administrator too.</li>
+          </ol>
+          <div class="warnbox">Prefer building yourself? See “Run from source” below — no installer needed.</div>
+        </div>
+      </div>
+
+      <div class="perm">
+        <b>Then, to connect:</b> open the app → <b>Share this screen</b> → a 5-letter code appears → on the other device open
+        <a class="inline" href="https://anazk.online/share">anazk.online/share</a> and enter the code. Flip <b>Allow remote control</b> on so they can use your mouse &amp; keyboard.
+        <br><br>
+        <b>You stay in control:</b> control is off until you allow it, a visible banner stays up the whole time, and one click stops it.
+        <br><br>
+        <b>Run from source (no installer):</b> you’ll need Node.js 18+.
+        <code class="cmd">git clone https://github.com/prince-up/anazk-ai-screen-share
+cd anazk-ai-screen-share/control-host
+npm install
+npm start</code>
+      </div>
     </div>
 
     <footer>© 2026 Anazk AI · Consensual remote control, built with WebRTC</footer>

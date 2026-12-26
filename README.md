@@ -11,7 +11,15 @@ off until the host allows it, a visible banner stays up the whole time, and one 
   - Windows: `Anazk-AI-Control-Host-win.exe`
 - Or open `index.html` (a simple download page you can host on GitHub Pages).
 
-> Unsigned builds show a first-launch warning: macOS → right-click → **Open**; Windows → **More info → Run anyway**.
+> **Unsigned build (one-time warning):**
+> - **macOS** — if it says *“…is damaged and can’t be opened”*, it isn’t damaged; macOS quarantines unsigned apps. Run once in Terminal:
+>   ```bash
+>   xattr -cr "/Applications/Anazk AI Control Host.app"
+>   ```
+>   then open it again. Grant **Screen Recording** + **Accessibility** under System Settings → Privacy & Security.
+> - **Windows** — SmartScreen → **More info → Run anyway**.
+>
+> Full step-by-step is on the [download page](index.html) (`#install`).
 
 ## How a release is produced
 Installers are built automatically by GitHub Actions and attached to a Release.
