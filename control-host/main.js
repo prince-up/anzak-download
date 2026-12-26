@@ -1,6 +1,8 @@
 'use strict';
-const { app, BrowserWindow, session, desktopCapturer, ipcMain } = require('electron');
+const { app, BrowserWindow, session, desktopCapturer, ipcMain, clipboard } = require('electron');
 const path = require('path');
+
+let selectedScreenId = null; // chosen monitor for multi-monitor hosts
 
 // nut-js (community fork) — OS-level input injection. Loaded lazily so the app
 // still opens (in view-only mode) even if the native module is unavailable.
@@ -12,11 +14,12 @@ let win = null;
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 460,
-    height: 640,
+    width: 480,
+    height: 680,
     resizable: true,
     title: 'Anazk AI Control Host',
     backgroundColor: '#0e0a1a',
+    icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -24,11 +27,12 @@ function createWindow() {
     }
   });
 
-  // Auto-grant the primary screen to getDisplayMedia (no picker) — this is a
-  // screen-sharing host, the whole screen is the point.
+  // Grant the chosen screen (or the primary one) to getDisplayMedia — no picker.
   session.defaultSession.setDisplayMediaRequestHandler((request, callback) => {
     desktopCapturer.getSources({ types: ['screen'] }).then((sources) => {
-      callback({ video: sources[0], audio: 'loopback' });
+      let src = sources[0];
+      if (selectedScreenId) { const m = sources.find(s => s.id === selectedScreenId); if (m) src = m; }
+      callback({ video: src, audio: 'loopback' });
     }).catch(() => callback({}));
   }, { useSystemPicker: false });
 
@@ -39,6 +43,17 @@ function createWindow() {
 app.whenReady().then(() => {
   createWindow();
   ipcMain.handle('nut-status', () => ({ ok: !!nut, error: nutErr }));
+  // Multi-monitor: list screens (id + name + thumbnail) for the renderer picker.
+  ipcMain.handle('list-screens', async () => {
+    try {
+      const srcs = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 240, height: 140 } });
+      return srcs.map((s, i) => ({ id: s.id, name: s.name || ('Screen ' + (i + 1)), thumb: s.thumbnail ? s.thumbnail.toDataURL() : null }));
+    } catch (e) { return []; }
+  });
+  ipcMain.on('select-screen', (_e, id) => { selectedScreenId = id || null; });
+  // Clipboard sync (both directions, each gated on the renderer side by consent).
+  ipcMain.on('set-clipboard', (_e, text) => { if (typeof text === 'string') clipboard.writeText(text); });
+  ipcMain.handle('get-clipboard', () => clipboard.readText());
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });

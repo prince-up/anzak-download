@@ -23,6 +23,11 @@
   .code{font-family:"Space Grotesk";font-size:2rem;font-weight:700;letter-spacing:.3em;
     background:linear-gradient(100deg,var(--accent),#c084fc,var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
   input{flex:1;min-width:0;height:2.6rem;padding:0 .8rem;border-radius:.6rem;background:#0f0b22;border:1px solid var(--line);color:var(--text);font-size:.85rem}
+  select{width:100%;height:2.6rem;padding:0 .6rem;border-radius:.6rem;background:#0f0b22;border:1px solid var(--line);color:var(--text);font-size:.85rem}
+  .chatlog{height:150px;overflow-y:auto;display:flex;flex-direction:column;gap:.4rem;padding:.4rem;background:#0f0b22;border:1px solid var(--line);border-radius:.6rem}
+  .chatlog .msg{max-width:85%;padding:.4rem .6rem;border-radius:.7rem;font-size:.85rem;word-wrap:break-word}
+  .chatlog .msg.me{align-self:flex-end;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+  .chatlog .msg.them{align-self:flex-start;background:#201a3a;color:var(--text)}
   .status{display:inline-flex;align-items:center;gap:.5rem;font-weight:600}
   .dot{width:.6rem;height:.6rem;border-radius:999px;background:var(--muted)}
   .dot.live{background:var(--ok);box-shadow:0 0 0 4px rgba(34,197,94,.18)}
@@ -51,6 +56,10 @@
 
   <div class="card">
     <div class="status"><span class="dot" id="dot"></span><span id="status">Not sharing</span></div>
+    <div id="screenRow" style="margin-top:.8rem;display:none">
+      <div class="muted" style="margin-bottom:.35rem">Monitor to share</div>
+      <select id="screenSel"></select>
+    </div>
     <button class="btn" id="startBtn" style="margin-top:.9rem">Share this screen</button>
     <button class="btn danger" id="stopBtn" style="margin-top:.6rem;display:none">Stop sharing</button>
   </div>
@@ -75,6 +84,19 @@
       <div class="toggle" id="allowToggle" role="switch" aria-checked="false"></div>
     </div>
     <div class="warn" id="nutWarn" style="display:none"></div>
+    <div style="margin-top:1rem;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
+      <button class="btn ghost" id="sendClip" style="width:auto;min-height:2.4rem">Send my clipboard</button>
+      <span class="muted" id="clipStatus" style="font-size:.8rem"></span>
+    </div>
+  </div>
+
+  <div class="card" id="chatCard" style="display:none">
+    <div style="font-weight:600;margin-bottom:.5rem">Chat</div>
+    <div id="chatLog" class="chatlog"></div>
+    <div class="row" style="margin-top:.6rem">
+      <input id="chatInput" placeholder="Message the viewer…" />
+      <button class="btn" id="chatSend" style="width:auto">Send</button>
+    </div>
   </div>
 
   <p class="muted" style="margin-top:1rem;font-size:.78rem">
@@ -144,6 +166,15 @@
   function broadcastCtlState(){
     Object.keys(peers).forEach(function(id){ var p=peers[id]; if(p.dc&&p.dc.readyState==="open") try{ p.dc.send(JSON.stringify({t:"ctl",allowed:allowControl})); }catch(e){} });
   }
+  function sendAll(obj){
+    Object.keys(peers).forEach(function(id){ var p=peers[id]; if(p.dc&&p.dc.readyState==="open") try{ p.dc.send(JSON.stringify(obj)); }catch(e){} });
+  }
+  function addChat(who, text){
+    var box=el("chatLog"); if(!box) return;
+    var d=document.createElement("div"); d.className="msg "+(who==="me"?"me":"them");
+    d.textContent=text; box.appendChild(d); box.scrollTop=box.scrollHeight;
+  }
+  function flashClip(msg){ var c=el("clipStatus"); if(c){ c.textContent=msg; setTimeout(function(){ c.textContent=""; },2500); } }
 
   function addViewer(viewerId){
     if(peers[viewerId]) return;
@@ -154,8 +185,10 @@
     localStream.getTracks().forEach(function(tr){ pc.addTrack(tr, localStream); });
     dc.onopen=function(){ try{ dc.send(JSON.stringify({t:"ctl",allowed:allowControl})); }catch(e){} refreshBanner(); };
     dc.onmessage=function(ev){
-      if(!allowControl || !nutOk) return;               // consent gate
       var m; try{ m=JSON.parse(ev.data); }catch(e){ return; }
+      if(m.t==="chat"){ addChat("them", m.text); return; }
+      if(m.t==="clip"){ if(typeof m.text==="string"){ window.ctrlAPI.setClipboard(m.text); flashClip("Clipboard received from viewer"); } return; }
+      if(!allowControl || !nutOk) return;               // consent gate for input
       window.ctrlAPI.inject(m);
     };
     pc.onicecandidate=function(e){ if(e.candidate) signal.send({to:viewerId,type:"ice",payload:e.candidate}); };
@@ -175,7 +208,8 @@
       el("link").value=link;
       el("dot").className="dot live"; el("status").textContent="Sharing";
       el("startBtn").style.display="none"; el("stopBtn").style.display="";
-      el("codeCard").style.display=""; el("controlCard").style.display="";
+      el("screenRow").style.display="none";
+      el("codeCard").style.display=""; el("controlCard").style.display=""; el("chatCard").style.display="";
 
       signal=new Signal(room);
       signal.on(function(m){
@@ -199,8 +233,28 @@
     allowControl=false; el("allowToggle").classList.remove("on"); el("allowToggle").setAttribute("aria-checked","false");
     el("dot").className="dot"; el("status").textContent="Not sharing";
     el("startBtn").style.display=""; el("stopBtn").style.display="none";
-    el("codeCard").style.display="none"; el("controlCard").style.display="none";
+    el("codeCard").style.display="none"; el("controlCard").style.display="none"; el("chatCard").style.display="none";
+    el("screenRow").style.display = (el("screenSel").options.length>1) ? "" : "none";
     refreshBanner();
+  }
+
+  // Chat
+  function sendChat(){ var i=el("chatInput"); var tx=i.value.trim(); if(!tx) return; addChat("me",tx); sendAll({t:"chat",text:tx}); i.value=""; }
+  el("chatSend").addEventListener("click", sendChat);
+  el("chatInput").addEventListener("keydown", function(e){ if(e.key==="Enter") sendChat(); });
+  // Clipboard: push this computer's clipboard text to the viewer(s)
+  el("sendClip").addEventListener("click", function(){
+    window.ctrlAPI.getClipboard().then(function(tx){ if(tx){ sendAll({t:"clip",text:tx}); flashClip("Clipboard sent to viewer"); } else flashClip("Clipboard is empty"); });
+  });
+  // Multi-monitor: populate the picker
+  if(window.ctrlAPI.listScreens){
+    window.ctrlAPI.listScreens().then(function(list){
+      var sel=el("screenSel"); if(!sel) return; sel.innerHTML="";
+      (list||[]).forEach(function(s){ var o=document.createElement("option"); o.value=s.id; o.textContent=s.name; sel.appendChild(o); });
+      if(list && list.length>1){ el("screenRow").style.display=""; }
+      sel.addEventListener("change", function(){ window.ctrlAPI.selectScreen(sel.value); });
+      if(list && list[0]) window.ctrlAPI.selectScreen(list[0].id);
+    });
   }
 
   el("startBtn").addEventListener("click", startShare);

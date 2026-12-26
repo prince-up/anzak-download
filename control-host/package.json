@@ -23,16 +23,24 @@
     "appId": "online.anazk.controlhost",
     "productName": "Anazk AI Control Host",
     "artifactName": "Anazk-AI-Control-Host-${os}.${ext}",
+    "icon": "build/icon.png",
     "files": ["main.js", "preload.js", "renderer/**", "!**/*.map"],
+    "npmRebuild": true,
+    "asar": true,
+    "asarUnpack": [
+      "**/node_modules/@nut-tree-fork/**",
+      "**/*.node"
+    ],
     "mac": {
       "category": "public.app-category.utilities",
       "target": ["dmg"],
+      "icon": "build/icon.png",
       "extendInfo": {
         "NSScreenCaptureUsageDescription": "Anazk AI Control Host needs screen recording to share your screen with a viewer you invite.",
         "NSAppleEventsUsageDescription": "Anazk AI Control Host needs Accessibility to let a viewer you allow move the mouse and type on this computer."
       }
     },
-    "win": { "target": ["nsis"] },
-    "linux": { "target": ["AppImage"], "category": "Utility" }
+    "win": { "target": ["nsis"], "icon": "build/icon.png" },
+    "linux": { "target": ["AppImage"], "category": "Utility", "icon": "build/icon.png" }
   }
 }
