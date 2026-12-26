@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Anazk AI Control Host</title>
+<style>
+  :root{--bg:#0e0a1a;--surface:#191331;--line:#2b2350;--text:#f3f0ff;--muted:#a79fce;--accent:#8b5cf6;--accent2:#e5308a;--ok:#22c55e;--danger:#ef4444}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(60vmax 40vmax at 80% -10%,rgba(139,92,246,.18),transparent 60%),var(--bg);
+    color:var(--text);font-family:Inter,system-ui,-apple-system,sans-serif;padding:1.4rem;min-height:100vh}
+  h1,h2{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;margin:0}
+  .brand{display:flex;align-items:center;gap:.6rem;font-weight:700;font-size:1.15rem}
+  .logo{width:2rem;height:2rem;border-radius:.6rem;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;color:#fff}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:1rem;padding:1.1rem;margin-top:1rem}
+  .muted{color:var(--muted);font-size:.85rem}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:3rem;width:100%;padding:0 1.2rem;border:1px solid transparent;
+    border-radius:.75rem;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:600;font-size:1rem;cursor:pointer}
+  .btn.ghost{background:transparent;border-color:var(--line);color:var(--text)}
+  .btn.danger{background:linear-gradient(135deg,#ff6f7c,#e23b4e)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .row{display:flex;gap:.6rem;align-items:center}
+  .code{font-family:"Space Grotesk";font-size:2rem;font-weight:700;letter-spacing:.3em;
+    background:linear-gradient(100deg,var(--accent),#c084fc,var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  input{flex:1;min-width:0;height:2.6rem;padding:0 .8rem;border-radius:.6rem;background:#0f0b22;border:1px solid var(--line);color:var(--text);font-size:.85rem}
+  .status{display:inline-flex;align-items:center;gap:.5rem;font-weight:600}
+  .dot{width:.6rem;height:.6rem;border-radius:999px;background:var(--muted)}
+  .dot.live{background:var(--ok);box-shadow:0 0 0 4px rgba(34,197,94,.18)}
+  .switch{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+  .toggle{position:relative;width:3.2rem;height:1.8rem;border-radius:999px;background:#2b2350;border:1px solid var(--line);cursor:pointer;flex:0 0 auto;transition:background .2s}
+  .toggle::after{content:"";position:absolute;top:2px;left:2px;width:1.4rem;height:1.4rem;border-radius:999px;background:#fff;transition:left .2s}
+  .toggle.on{background:linear-gradient(135deg,var(--accent),var(--accent2))}
+  .toggle.on::after{left:1.6rem}
+  .banner{display:none;align-items:center;gap:.8rem;background:linear-gradient(135deg,rgba(239,68,68,.22),rgba(229,48,138,.18));
+    border:1px solid rgba(239,68,68,.5);border-radius:.85rem;padding:.85rem 1rem;margin-top:1rem;font-weight:600}
+  .banner.show{display:flex}
+  .banner .rec{width:.7rem;height:.7rem;border-radius:999px;background:var(--danger);animation:blink 1.2s infinite}
+  @keyframes blink{50%{opacity:.25}}
+  .warn{color:#fca5a5;font-size:.82rem;margin-top:.6rem}
+  small code{background:#0f0b22;border:1px solid var(--line);padding:.05rem .35rem;border-radius:.3rem}
+</style>
+</head>
+<body>
+  <div class="brand"><span class="logo">◐</span> Anazk AI <span class="muted" style="font-weight:600">· Control Host</span></div>
+
+  <div class="banner" id="banner">
+    <span class="rec"></span>
+    <span id="bannerText">Remote control is ON — a viewer can move your mouse & type.</span>
+    <button class="btn danger" id="bannerStop" style="width:auto;min-height:2.3rem;margin-left:auto">Stop control</button>
+  </div>
+
+  <div class="card">
+    <div class="status"><span class="dot" id="dot"></span><span id="status">Not sharing</span></div>
+    <button class="btn" id="startBtn" style="margin-top:.9rem">Share this screen</button>
+    <button class="btn danger" id="stopBtn" style="margin-top:.6rem;display:none">Stop sharing</button>
+  </div>
+
+  <div class="card" id="codeCard" style="display:none">
+    <div class="muted">Session code</div>
+    <div class="code" id="code">–––––</div>
+    <div class="muted" id="watch">0 watching</div>
+    <div class="row" style="margin-top:.8rem">
+      <input id="link" readonly />
+      <button class="btn ghost" id="copy" style="width:auto">Copy</button>
+    </div>
+    <div class="muted" style="margin-top:.5rem">Open this link / code on another device at <b>anazk.online/share</b>.</div>
+  </div>
+
+  <div class="card" id="controlCard" style="display:none">
+    <div class="switch">
+      <div>
+        <div style="font-weight:600">Allow remote control</div>
+        <div class="muted">Off = viewers can only watch. On = a viewer can move the mouse & type on this computer.</div>
+      </div>
+      <div class="toggle" id="allowToggle" role="switch" aria-checked="false"></div>
+    </div>
+    <div class="warn" id="nutWarn" style="display:none"></div>
+  </div>
+
+  <p class="muted" style="margin-top:1rem;font-size:.78rem">
+    You stay in control: nothing is hidden, the banner stays visible while control is on, and one click stops it.
+    <span id="permHint"></span>
+  </p>
+
+<script src="./supabase.js"></script>
+<script>
+(function(){
+  "use strict";
+  // ---- Supabase cross-device signaling (anon key is public by design) ----
+  var SB=null;
+  try{
+    SB = window.supabase.createClient(
+      "https://cnisrikrxwcnsjeuogwr.supabase.co",
+      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNuaXNyaWtyeHdjbnNqZXVvZ3dyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY3ODczOTMsImV4cCI6MjEwMjM2MzM5M30.UqJQIwxydzeywKd5sIiMrSfzWuWOzH1VvQOsdkxzvrk",
+      { realtime:{ params:{ eventsPerSecond: 40 } }, auth:{ persistSession:false } }
+    );
+  }catch(e){ SB=null; }
+
+  var ICE = { iceServers:[
+    { urls:"stun:stun.l.google.com:19302" },
+    { urls:"stun:global.stun.twilio.com:3478" },
+    { urls:"turn:openrelay.metered.ca:80", username:"openrelayproject", credential:"openrelayproject" },
+    { urls:"turn:openrelay.metered.ca:443", username:"openrelayproject", credential:"openrelayproject" },
+    { urls:"turn:openrelay.metered.ca:443?transport=tcp", username:"openrelayproject", credential:"openrelayproject" }
+  ]};
+
+  var myId = Math.random().toString(36).slice(2,10);
+  var el=function(id){return document.getElementById(id);};
+
+  function Signal(room){
+    this.room=room; this.handlers=[]; this.seen=[]; this.ctr=0; this.sbReady=false; var self=this;
+    try{ this.bc=new BroadcastChannel("beam:"+room); this.bc.onmessage=function(ev){ self._recv(ev.data); }; }catch(e){}
+    if(SB){ try{
+      this.sb=SB.channel("beam-"+room,{config:{broadcast:{self:false}}});
+      this.sb.on("broadcast",{event:"sig"},function(p){ self._recv(p.payload); });
+      this.sb.subscribe(function(s){ if(s==="SUBSCRIBED"){ self.sbReady=true; self._open(); } });
+    }catch(e){} }
+    setTimeout(function(){ self._open(); },0);
+  }
+  Signal.prototype._open=function(){ if(this.onopen) this.onopen(); };
+  Signal.prototype._recv=function(m){
+    if(!m||m.from===myId) return; if(m.to&&m.to!==myId) return;
+    if(m._id){ if(this.seen.indexOf(m._id)>=0) return; this.seen.push(m._id); if(this.seen.length>500) this.seen.shift(); }
+    this.handlers.forEach(function(h){ h(m); });
+  };
+  Signal.prototype.send=function(msg){
+    msg.from=myId; msg.room=this.room; msg._id=myId+":"+(this.ctr++);
+    try{ if(this.bc) this.bc.postMessage(msg); }catch(e){}
+    try{ if(this.sb&&this.sbReady) this.sb.send({type:"broadcast",event:"sig",payload:msg}); }catch(e){}
+  };
+  Signal.prototype.on=function(h){ this.handlers.push(h); };
+
+  function newCode(){ var a="ABCDEFGHJKMNPQRSTUVWXYZ23456789",s=""; for(var i=0;i<5;i++) s+=a[Math.floor(Math.random()*a.length)]; return s; }
+
+  var localStream=null, signal=null, peers={}; // viewerId -> {pc, dc, pending, name}
+  var allowControl=false, nutOk=false;
+
+  function updateWatch(){ el("watch").textContent = Object.keys(peers).length + " watching"; }
+  function refreshBanner(){
+    var active = allowControl && Object.keys(peers).length>0;
+    el("banner").classList.toggle("show", active);
+    if(active) el("bannerText").textContent = "Remote control is ON — "+Object.keys(peers).length+" viewer(s) can move your mouse & type.";
+  }
+  function broadcastCtlState(){
+    Object.keys(peers).forEach(function(id){ var p=peers[id]; if(p.dc&&p.dc.readyState==="open") try{ p.dc.send(JSON.stringify({t:"ctl",allowed:allowControl})); }catch(e){} });
+  }
+
+  function addViewer(viewerId){
+    if(peers[viewerId]) return;
+    var pc=new RTCPeerConnection(ICE);
+    var dc=pc.createDataChannel("ctrl");
+    var entry={pc:pc, dc:dc, pending:[]};
+    peers[viewerId]=entry;
+    localStream.getTracks().forEach(function(tr){ pc.addTrack(tr, localStream); });
+    dc.onopen=function(){ try{ dc.send(JSON.stringify({t:"ctl",allowed:allowControl})); }catch(e){} refreshBanner(); };
+    dc.onmessage=function(ev){
+      if(!allowControl || !nutOk) return;               // consent gate
+      var m; try{ m=JSON.parse(ev.data); }catch(e){ return; }
+      window.ctrlAPI.inject(m);
+    };
+    pc.onicecandidate=function(e){ if(e.candidate) signal.send({to:viewerId,type:"ice",payload:e.candidate}); };
+    pc.onconnectionstatechange=function(){
+      if(["failed","disconnected","closed"].indexOf(pc.connectionState)>=0){ try{pc.close();}catch(e){} delete peers[viewerId]; updateWatch(); refreshBanner(); }
+    };
+    pc.createOffer().then(function(o){ return pc.setLocalDescription(o); }).then(function(){ signal.send({to:viewerId,type:"offer",payload:pc.localDescription}); });
+    updateWatch(); refreshBanner();
+  }
+
+  function startShare(){
+    navigator.mediaDevices.getDisplayMedia({video:{frameRate:30}, audio:false}).then(function(stream){
+      localStream=stream;
+      var room=newCode();
+      el("code").textContent=room;
+      var link="https://anazk.online/share?room="+room;
+      el("link").value=link;
+      el("dot").className="dot live"; el("status").textContent="Sharing";
+      el("startBtn").style.display="none"; el("stopBtn").style.display="";
+      el("codeCard").style.display=""; el("controlCard").style.display="";
+
+      signal=new Signal(room);
+      signal.on(function(m){
+        var entry=peers[m.from];
+        if(m.type==="join") addViewer(m.from);
+        else if(m.type==="answer" && entry) entry.pc.setRemoteDescription(m.payload).then(function(){ entry.pending.forEach(function(c){entry.pc.addIceCandidate(c).catch(function(){});}); entry.pending=[]; });
+        else if(m.type==="ice" && entry){ if(entry.pc.remoteDescription&&entry.pc.remoteDescription.type) entry.pc.addIceCandidate(m.payload).catch(function(){}); else entry.pending.push(m.payload); }
+      });
+      var tries=0;
+      signal.onopen=function(){ signal.send({type:"host-ready"}); };
+      var t=setInterval(function(){ if(++tries>16||!localStream){clearInterval(t);return;} signal.send({type:"host-ready"}); },1500);
+      stream.getVideoTracks()[0].addEventListener("ended", stopShare);
+    }).catch(function(err){ if(err&&err.name!=="NotAllowedError") el("status").textContent="Could not start sharing"; });
+  }
+
+  function stopShare(){
+    if(localStream){ localStream.getTracks().forEach(function(t){t.stop();}); localStream=null; }
+    Object.keys(peers).forEach(function(id){ try{peers[id].pc.close();}catch(e){} });
+    peers={};
+    if(signal) signal.send({type:"host-left"});
+    allowControl=false; el("allowToggle").classList.remove("on"); el("allowToggle").setAttribute("aria-checked","false");
+    el("dot").className="dot"; el("status").textContent="Not sharing";
+    el("startBtn").style.display=""; el("stopBtn").style.display="none";
+    el("codeCard").style.display="none"; el("controlCard").style.display="none";
+    refreshBanner();
+  }
+
+  el("startBtn").addEventListener("click", startShare);
+  el("stopBtn").addEventListener("click", stopShare);
+  el("bannerStop").addEventListener("click", function(){ allowControl=false; el("allowToggle").classList.remove("on"); el("allowToggle").setAttribute("aria-checked","false"); broadcastCtlState(); refreshBanner(); });
+  el("allowToggle").addEventListener("click", function(){
+    if(!nutOk){ return; }
+    allowControl=!allowControl;
+    this.classList.toggle("on", allowControl); this.setAttribute("aria-checked", allowControl?"true":"false");
+    broadcastCtlState(); refreshBanner();
+  });
+  el("copy").addEventListener("click", function(){ var i=el("link"); i.select(); if(navigator.clipboard) navigator.clipboard.writeText(i.value); });
+
+  // Injection availability
+  window.ctrlAPI.status().then(function(s){
+    nutOk = s && s.ok;
+    if(!nutOk){
+      el("nutWarn").style.display=""; el("nutWarn").textContent="Input injection unavailable on this build — viewers can watch but not control. ("+((s&&s.error)||"module missing")+")";
+      el("allowToggle").style.opacity=".4"; el("allowToggle").style.pointerEvents="none";
+    }
+  });
+  // macOS permission hint
+  if(navigator.platform.indexOf("Mac")>=0){ el("permHint").textContent="On macOS, allow this app under System Settings → Privacy & Security → Accessibility and Screen Recording."; }
+})();
+</script>
+</body>
+</html>

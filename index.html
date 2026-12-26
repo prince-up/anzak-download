@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Download — Anazk AI Control Host</title>
+<meta name="description" content="Download Anazk AI Control Host for macOS and Windows — let a viewer control this computer, with your consent, while they watch your screen at anazk.online/share." />
+<style>
+  :root{--bg:#f6f4fc;--surface:#fff;--line:#eae6f6;--text:#191427;--muted:#6b6391;--accent:#7c3aed;--accent2:#e5308a}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;color:var(--text);line-height:1.55;
+    background:radial-gradient(60vmax 40vmax at 80% -10%,rgba(124,58,237,.12),transparent 60%),
+               radial-gradient(60vmax 50vmax at -10% 110%,rgba(229,48,138,.1),transparent 60%),var(--bg);min-height:100vh}
+  .wrap{width:min(100% - 2.2rem,820px);margin:0 auto;padding:3rem 0 4rem;text-align:center}
+  .brand{display:inline-flex;align-items:center;gap:.6rem;font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:1.2rem}
+  .logo{width:2.1rem;height:2.1rem;border-radius:.6rem;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;color:#fff}
+  h1{font-family:"Space Grotesk",Inter,sans-serif;font-size:clamp(2rem,5vw,3.2rem);line-height:1.05;letter-spacing:-.03em;margin:1.8rem 0 .6rem}
+  .grad{background:linear-gradient(100deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--muted);font-size:1.1rem;max-width:46ch;margin:0 auto}
+  .dl{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;margin:2.4rem 0 1rem}
+  .btn{display:inline-flex;align-items:center;gap:.7rem;min-height:3.4rem;padding:0 1.8rem;border-radius:.9rem;font-weight:600;font-size:1.05rem;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;text-decoration:none;box-shadow:0 16px 40px -16px rgba(124,58,237,.6);transition:transform .15s}
+  .btn:hover{transform:translateY(-2px)}
+  .btn.alt{background:#fff;color:var(--text);border:1px solid var(--line);box-shadow:0 6px 18px -10px rgba(40,20,80,.3)}
+  .btn svg{width:1.3rem;height:1.3rem}
+  .mini{color:var(--muted);font-size:.85rem;margin-top:.3rem}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:3rem;text-align:left}
+  @media(max-width:720px){.cards{grid-template-columns:1fr}}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:1rem;padding:1.3rem;box-shadow:0 20px 50px -40px rgba(40,20,80,.4)}
+  .card .n{font-family:"Space Grotesk";font-weight:700;width:2rem;height:2rem;border-radius:.6rem;display:grid;place-items:center;color:#fff;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));margin-bottom:.7rem}
+  .card h3{margin:0 0 .3rem;font-size:1.05rem}
+  .card p{margin:0;color:var(--muted);font-size:.92rem}
+  .note{margin-top:2.4rem;background:rgba(124,58,237,.06);border:1px solid rgba(124,58,237,.18);border-radius:1rem;padding:1.2rem 1.4rem;text-align:left;color:var(--muted);font-size:.92rem}
+  .note b{color:var(--text)}
+  a.inline{color:var(--accent);font-weight:600;text-decoration:none}
+  code{background:#efeafb;border:1px solid var(--line);padding:.1rem .4rem;border-radius:.3rem;font-size:.9em}
+  footer{color:var(--muted);font-size:.84rem;margin-top:2.6rem}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand"><span class="logo">◐</span> Anazk AI</div>
+    <h1>Control Host<br><span class="grad">download</span></h1>
+    <p class="sub">Install this on the computer you want a viewer to control. They just watch & control from their browser at <b>anazk.online/share</b> — no install on their side.</p>
+
+    <div class="dl">
+      <a class="btn" id="mac" href="https://github.com/prince-up/anzak-download/releases/latest/download/Anazk-AI-Control-Host-mac.dmg">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.3 1.2c.1 1-.3 2-1 2.8-.7.8-1.8 1.4-2.8 1.3-.1-1 .4-2 1-2.7.7-.8 1.9-1.4 2.8-1.4zM19 17.3c-.5 1.2-.8 1.7-1.5 2.7-.9 1.4-2.3 3.1-3.9 3.1-1.5 0-1.8-1-3.8-1-1.9 0-2.3 1-3.8 1-1.6 0-2.8-1.6-3.8-2.9C-.6 16.8-1 11.9 1.3 9.3 2.5 7.9 4.3 7 6 7c1.7 0 2.7 1 4.1 1 1.3 0 2.1-1 4-1 1.5 0 3 .8 4.1 2.2-3.6 2-3 7.1.8 8.1z"/></svg>
+        Download for macOS
+      </a>
+      <a class="btn alt" id="win" href="https://github.com/prince-up/anzak-download/releases/latest/download/Anazk-AI-Control-Host-win.exe">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.1 10.5 4v7.5H3V5.1zM3 12.5h7.5V20L3 18.9v-6.4zM11.5 3.9 21 2.5v9H11.5V3.9zM11.5 12.5H21v9l-9.5-1.3v-7.7z"/></svg>
+        Download for Windows
+      </a>
+    </div>
+    <p class="mini">Also see all builds on the <a class="inline" href="https://github.com/prince-up/anzak-download/releases/latest">Releases page</a>. Unsigned build: on macOS right-click → Open; on Windows click “More info → Run anyway”.</p>
+
+    <div class="cards">
+      <div class="card"><div class="n">1</div><h3>Open the app</h3><p>Launch Anazk AI Control Host and click <b>Share this screen</b> to get a code.</p></div>
+      <div class="card"><div class="n">2</div><h3>Share the code</h3><p>On the other device open <b>anazk.online/share</b> and enter the code — they see your screen live.</p></div>
+      <div class="card"><div class="n">3</div><h3>Allow control</h3><p>Flip <b>Allow remote control</b> on. They click <b>Request control</b> and can use your mouse & keyboard.</p></div>
+    </div>
+
+    <div class="note">
+      <b>You stay in control.</b> Control is off until you allow it, a visible banner stays up the whole time, and one click stops it instantly.
+      On macOS, allow the app under <b>System Settings → Privacy &amp; Security → Accessibility</b> and <b>Screen Recording</b>.
+      <br><br>
+      Prefer to run from source? Grab the code in <a class="inline" href="https://github.com/prince-up/anazk-ai-screen-share/tree/main/control-host">control-host</a> and run <code>npm install &amp;&amp; npm start</code>.
+    </div>
+
+    <footer>© 2026 Anazk AI · Consensual remote control, built with WebRTC</footer>
+  </div>
+</body>
+</html>

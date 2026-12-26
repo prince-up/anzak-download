@@ -1,0 +1,38 @@
+{
+  "name": "anazk-ai-control-host",
+  "productName": "Anazk AI Control Host",
+  "version": "1.0.0",
+  "description": "Consensual remote-control host for Anazk AI. A viewer can control this computer ONLY while you allow it, with a visible banner you can stop at any time.",
+  "main": "main.js",
+  "author": "Anazk AI",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder",
+    "dist:mac": "electron-builder --mac",
+    "dist:win": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^25.1.8"
+  },
+  "dependencies": {
+    "@nut-tree-fork/nut-js": "^4.2.6"
+  },
+  "build": {
+    "appId": "online.anazk.controlhost",
+    "productName": "Anazk AI Control Host",
+    "artifactName": "Anazk-AI-Control-Host-${os}.${ext}",
+    "files": ["main.js", "preload.js", "renderer/**", "!**/*.map"],
+    "mac": {
+      "category": "public.app-category.utilities",
+      "target": ["dmg"],
+      "extendInfo": {
+        "NSScreenCaptureUsageDescription": "Anazk AI Control Host needs screen recording to share your screen with a viewer you invite.",
+        "NSAppleEventsUsageDescription": "Anazk AI Control Host needs Accessibility to let a viewer you allow move the mouse and type on this computer."
+      }
+    },
+    "win": { "target": ["nsis"] },
+    "linux": { "target": ["AppImage"], "category": "Utility" }
+  }
+}

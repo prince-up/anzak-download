@@ -1,0 +1,46 @@
+name: Build Control Host installers
+
+# Builds the Anazk AI Control Host installers for macOS and Windows and
+# publishes them to a GitHub Release so they can be downloaded publicly.
+#
+# Trigger it either way:
+#   • Push a tag that starts with "v"  (e.g.  git tag v1.0.0 && git push origin v1.0.0)
+#   • Or: Actions tab → "Build Control Host installers" → Run workflow
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        working-directory: control-host
+        run: npm install
+
+      - name: Build installer
+        working-directory: control-host
+        run: npx electron-builder --publish never
+
+      - name: Publish installers to the release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'latest' }}
+          name: Anazk AI Control Host ${{ github.ref_type == 'tag' && github.ref_name || 'latest' }}
+          files: |
+            control-host/dist/*.dmg
+            control-host/dist/*.exe
