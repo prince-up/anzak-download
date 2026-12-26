@@ -65,6 +65,10 @@
   .banner .rec{width:.7rem;height:.7rem;border-radius:999px;background:var(--danger);animation:blink 1.2s infinite}
   @keyframes blink{50%{opacity:.25}}
   .warn{color:#fdba74;font-size:.82rem;margin-top:.6rem}
+  .ctl-hint{font-size:.83rem;color:var(--muted);margin-top:.6rem}
+  .ctl-hint.alert{color:#fdba74;font-weight:600}
+  .toggle.wait{animation:pulseT 1.3s infinite}
+  @keyframes pulseT{0%,100%{box-shadow:0 0 0 0 rgba(249,115,22,.55)}50%{box-shadow:0 0 0 7px rgba(249,115,22,0)}}
   small code{background:var(--surface2);border:1px solid var(--line);padding:.05rem .35rem;border-radius:.3rem}
   .linkbox{background:var(--surface2);border:1px solid var(--line);border-radius:.7rem;padding:.75rem;margin-top:.5rem}
   /* ---- professional app layout ---- */
@@ -145,6 +149,7 @@
         </div>
         <div class="toggle" id="allowToggle" role="switch" aria-checked="false"></div>
       </div>
+      <div class="ctl-hint" id="controlHint"></div>
       <div class="warn" id="nutWarn" style="display:none"></div>
       <div style="margin-top:1rem;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap">
         <button class="btn orange" id="sendClip" style="width:auto;min-height:2.5rem">Send my clipboard</button>
@@ -279,6 +284,16 @@
     var active = allowControl && Object.keys(peers).length>0;
     el("banner").classList.toggle("show", active);
     if(active) el("bannerText").textContent = "Remote control is ON — "+Object.keys(peers).length+" viewer(s) can move your mouse & type.";
+    updateControlHint();
+  }
+  function updateControlHint(){
+    var h=el("controlHint"), tg=el("allowToggle"); if(!h) return;
+    var viewers=Object.keys(peers).length;
+    h.classList.remove("alert"); if(tg) tg.classList.remove("wait");
+    if(!nutOk){ h.classList.add("alert"); h.textContent="⚠ Control unavailable on this build — grant Accessibility (macOS: System Settings → Privacy & Security) and use the latest version."; return; }
+    if(allowControl){ h.textContent = viewers>0 ? "Remote control is ON — the viewer can use your mouse & keyboard." : "Remote control is ON. It applies once a viewer connects."; return; }
+    if(viewers>0){ h.classList.add("alert"); if(tg) tg.classList.add("wait"); h.textContent="👆 A viewer is connected and waiting — turn this ON to let them control."; return; }
+    h.textContent="Turn on to let a connected viewer control this computer.";
   }
   function broadcastCtlState(){
     Object.keys(peers).forEach(function(id){ var p=peers[id]; if(p.dc&&p.dc.readyState==="open") try{ p.dc.send(JSON.stringify({t:"ctl",allowed:allowControl})); }catch(e){} });
@@ -489,7 +504,9 @@
       el("nutWarn").style.display=""; el("nutWarn").textContent="Input injection unavailable on this build — viewers can watch but not control. ("+((s&&s.error)||"module missing")+")";
       el("allowToggle").style.opacity=".4"; el("allowToggle").style.pointerEvents="none";
     }
+    updateControlHint();
   });
+  updateControlHint();
   // macOS permission hint
   if(navigator.platform.indexOf("Mac")>=0){ el("permHint").textContent="On macOS, allow this app under System Settings → Privacy & Security → Accessibility and Screen Recording."; }
 })();
