@@ -28,6 +28,13 @@
   .chatlog .msg{max-width:85%;padding:.4rem .6rem;border-radius:.7rem;font-size:.85rem;word-wrap:break-word}
   .chatlog .msg.me{align-self:flex-end;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
   .chatlog .msg.them{align-self:flex-start;background:#201a3a;color:var(--text)}
+  .auditlog{max-height:160px;overflow-y:auto;background:#0f0b22;border:1px solid var(--line);border-radius:.6rem;padding:.5rem}
+  .auditlog .arow{font-family:ui-monospace,Menlo,monospace;font-size:.74rem;color:var(--muted);padding:.15rem 0;border-bottom:1px solid rgba(255,255,255,.04)}
+  .unatt-indicator{position:fixed;top:0;left:0;right:0;z-index:50;display:none;align-items:center;justify-content:center;gap:.5rem;
+    background:linear-gradient(90deg,rgba(239,68,68,.95),rgba(229,48,138,.95));color:#fff;font-size:.82rem;font-weight:600;padding:.4rem}
+  .unatt-indicator.show{display:flex}
+  .unatt-indicator .d{width:.55rem;height:.55rem;border-radius:999px;background:#fff;animation:blink 1.2s infinite}
+  body.hasIndicator{padding-top:2.2rem}
   .status{display:inline-flex;align-items:center;gap:.5rem;font-weight:600}
   .dot{width:.6rem;height:.6rem;border-radius:999px;background:var(--muted)}
   .dot.live{background:var(--ok);box-shadow:0 0 0 4px rgba(34,197,94,.18)}
@@ -46,6 +53,8 @@
 </style>
 </head>
 <body>
+  <div class="unatt-indicator" id="unattIndicator"><span class="d"></span><span>Unattended access is ON — this computer can be connected to remotely</span></div>
+
   <div class="brand"><span class="logo">◐</span> Anazk AI <span class="muted" style="font-weight:600">· Control Host</span></div>
 
   <div class="banner" id="banner">
@@ -97,6 +106,43 @@
       <input id="chatInput" placeholder="Message the viewer…" />
       <button class="btn" id="chatSend" style="width:auto">Send</button>
     </div>
+  </div>
+
+  <div class="card" id="toolsCard" style="display:none">
+    <div style="font-weight:600;margin-bottom:.6rem">Files &amp; tools</div>
+    <button class="btn ghost" id="sendFile" style="margin-bottom:.5rem">Send a file to viewer</button>
+    <div class="muted" id="fileStatus" style="font-size:.8rem;min-height:1rem"></div>
+    <div class="row" style="margin-top:.7rem">
+      <input id="wolMac" placeholder="Wake-on-LAN MAC e.g. AA:BB:CC:DD:EE:FF" />
+      <button class="btn ghost" id="wolBtn" style="width:auto">Wake</button>
+    </div>
+    <div class="muted" id="wolStatus" style="font-size:.8rem;min-height:1rem"></div>
+    <button class="btn danger" id="rebootBtn" style="margin-top:.7rem">Reboot this computer</button>
+  </div>
+
+  <div class="card" id="unattCard">
+    <div class="switch">
+      <div>
+        <div style="font-weight:600">Unattended access</div>
+        <div class="muted">Let a saved code connect without someone clicking Share. A visible badge stays on whenever this is ON.</div>
+      </div>
+      <div class="toggle" id="unattToggle" role="switch" aria-checked="false"></div>
+    </div>
+    <div id="unattBody" style="display:none;margin-top:.8rem">
+      <input id="unattCode" placeholder="Fixed access code (e.g. HOME1)" style="text-transform:uppercase" />
+      <label class="muted" style="display:flex;align-items:center;gap:.5rem;margin-top:.7rem;font-size:.85rem">
+        <input type="checkbox" id="autoStart" style="width:auto;height:auto" /> Start at login &amp; auto-reconnect
+      </label>
+      <div class="warn" style="margin-top:.6rem">Only enable on your own computer. Anyone with the code can connect while this is ON.</div>
+    </div>
+  </div>
+
+  <div class="card" id="auditCard">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem">
+      <div style="font-weight:600">Session log</div>
+      <button class="btn ghost" id="auditRefresh" style="width:auto;min-height:2rem;font-size:.8rem">Refresh</button>
+    </div>
+    <div id="auditLog" class="auditlog"></div>
   </div>
 
   <p class="muted" style="margin-top:1rem;font-size:.78rem">
@@ -156,6 +202,7 @@
 
   var localStream=null, signal=null, peers={}; // viewerId -> {pc, dc, pending, name}
   var allowControl=false, nutOk=false;
+  var unattCfg={unattended:false, code:"", autostart:false};
 
   function updateWatch(){ el("watch").textContent = Object.keys(peers).length + " watching"; }
   function refreshBanner(){
@@ -175,6 +222,51 @@
     d.textContent=text; box.appendChild(d); box.scrollTop=box.scrollHeight;
   }
   function flashClip(msg){ var c=el("clipStatus"); if(c){ c.textContent=msg; setTimeout(function(){ c.textContent=""; },2500); } }
+  function fileNote(msg){ var c=el("fileStatus"); if(c){ c.textContent=msg; } }
+  // Receiving a file from a viewer (over the per-viewer "file" channel)
+  function wireHostFile(fdc, viewerId){
+    var inc=null;
+    fdc.onmessage=function(ev){
+      if(typeof ev.data==="string"){
+        var m; try{ m=JSON.parse(ev.data); }catch(e){ return; }
+        if(m.t==="fbegin"){ inc={name:m.name,size:m.size,chunks:[],got:0}; fileNote("Receiving "+m.name+"…"); }
+        else if(m.t==="fend" && inc){
+          var blob=new Blob(inc.chunks); blob.arrayBuffer().then(function(ab){
+            window.ctrlAPI.saveFile(inc.name, new Uint8Array(ab)).then(function(r){
+              fileNote(r && r.ok ? ("Saved to Downloads: "+inc.name) : "Save failed"); inc=null;
+            });
+          });
+        }
+      } else if(inc){ inc.chunks.push(ev.data); inc.got+=ev.data.byteLength; if(inc.size) fileNote("Receiving "+inc.name+" "+Math.round(inc.got/inc.size*100)+"%"); }
+    };
+  }
+  // Host sends a chosen file to all connected viewers
+  function sendFileToViewers(){
+    var ids=Object.keys(peers); if(!ids.length){ fileNote("No viewer connected"); return; }
+    window.ctrlAPI.pickFile().then(function(f){
+      if(!f) return; var bytes=f.bytes; var CH=16000;
+      ids.forEach(function(id){ var fdc=peers[id] && peers[id].fdc; if(!fdc||fdc.readyState!=="open") return;
+        try{ fdc.send(JSON.stringify({t:"fbegin",name:f.name,size:bytes.length})); }catch(e){ return; }
+        var off=0;
+        (function pump(){
+          try{
+            while(off<bytes.length){
+              if(fdc.bufferedAmount>1000000){ setTimeout(pump,40); return; }
+              var end=Math.min(off+CH,bytes.length); fdc.send(bytes.slice(off,end)); off=end;
+            }
+            fdc.send(JSON.stringify({t:"fend"}));
+          }catch(e){}
+        })();
+      });
+      fileNote("Sending "+f.name+" to viewer(s)…"); window.ctrlAPI.audit({event:"file_sent", name:f.name});
+    });
+  }
+  function refreshAudit(){
+    window.ctrlAPI.getAudit().then(function(list){ var box=el("auditLog"); if(!box) return; box.innerHTML="";
+      (list||[]).forEach(function(e){ var d=document.createElement("div"); d.className="arow";
+        d.textContent=(e.t?e.t.replace("T"," ").slice(0,19):"")+"  ·  "+(e.event||"")+(e.name?(" ("+e.name+")"):""); box.appendChild(d); });
+    });
+  }
 
   function addViewer(viewerId){
     if(peers[viewerId]) return;
@@ -183,11 +275,12 @@
     var entry={pc:pc, dc:dc, pending:[]};
     peers[viewerId]=entry;
     localStream.getTracks().forEach(function(tr){ pc.addTrack(tr, localStream); });
-    dc.onopen=function(){ try{ dc.send(JSON.stringify({t:"ctl",allowed:allowControl})); }catch(e){} refreshBanner(); };
+    var fdc=pc.createDataChannel("file"); fdc.binaryType="arraybuffer"; entry.fdc=fdc; wireHostFile(fdc, viewerId);
+    dc.onopen=function(){ try{ dc.send(JSON.stringify({t:"ctl",allowed:allowControl})); }catch(e){} refreshBanner(); window.ctrlAPI.audit({event:"viewer_connected", id:viewerId}); };
     dc.onmessage=function(ev){
       var m; try{ m=JSON.parse(ev.data); }catch(e){ return; }
       if(m.t==="chat"){ addChat("them", m.text); return; }
-      if(m.t==="clip"){ if(typeof m.text==="string"){ window.ctrlAPI.setClipboard(m.text); flashClip("Clipboard received from viewer"); } return; }
+      if(m.t==="clip"){ if(typeof m.text==="string"){ window.ctrlAPI.setClipboard(m.text); flashClip("Clipboard received from viewer"); window.ctrlAPI.audit({event:"clipboard_from_viewer"}); } return; }
       if(!allowControl || !nutOk) return;               // consent gate for input
       window.ctrlAPI.inject(m);
     };
@@ -202,14 +295,14 @@
   function startShare(){
     navigator.mediaDevices.getDisplayMedia({video:{frameRate:30}, audio:false}).then(function(stream){
       localStream=stream;
-      var room=newCode();
+      var room=(unattCfg.unattended && unattCfg.code) ? unattCfg.code.toUpperCase() : newCode();
       el("code").textContent=room;
       var link="https://anazk.online/share?room="+room;
       el("link").value=link;
       el("dot").className="dot live"; el("status").textContent="Sharing";
       el("startBtn").style.display="none"; el("stopBtn").style.display="";
       el("screenRow").style.display="none";
-      el("codeCard").style.display=""; el("controlCard").style.display=""; el("chatCard").style.display="";
+      el("codeCard").style.display=""; el("controlCard").style.display=""; el("chatCard").style.display=""; el("toolsCard").style.display="";
 
       signal=new Signal(room);
       signal.on(function(m){
@@ -233,7 +326,7 @@
     allowControl=false; el("allowToggle").classList.remove("on"); el("allowToggle").setAttribute("aria-checked","false");
     el("dot").className="dot"; el("status").textContent="Not sharing";
     el("startBtn").style.display=""; el("stopBtn").style.display="none";
-    el("codeCard").style.display="none"; el("controlCard").style.display="none"; el("chatCard").style.display="none";
+    el("codeCard").style.display="none"; el("controlCard").style.display="none"; el("chatCard").style.display="none"; el("toolsCard").style.display="none";
     el("screenRow").style.display = (el("screenSel").options.length>1) ? "" : "none";
     refreshBanner();
   }
@@ -267,6 +360,47 @@
     broadcastCtlState(); refreshBanner();
   });
   el("copy").addEventListener("click", function(){ var i=el("link"); i.select(); if(navigator.clipboard) navigator.clipboard.writeText(i.value); });
+
+  // Files & tools
+  el("sendFile").addEventListener("click", sendFileToViewers);
+  el("wolBtn").addEventListener("click", function(){
+    var mac=el("wolMac").value.trim(); if(!mac){ el("wolStatus").textContent="Enter a MAC address"; return; }
+    el("wolStatus").textContent="Sending wake packet…";
+    window.ctrlAPI.wol(mac).then(function(r){ el("wolStatus").textContent = r&&r.ok ? "Wake packet sent" : ("Failed: "+((r&&r.error)||"")); });
+  });
+  el("rebootBtn").addEventListener("click", function(){
+    if(!confirm("Reboot this computer now?")) return;
+    window.ctrlAPI.reboot().then(function(r){ if(!(r&&r.ok)) alert("Could not reboot: "+((r&&r.error)||"may need admin rights")); });
+  });
+  // Audit log
+  el("auditRefresh").addEventListener("click", refreshAudit);
+  refreshAudit();
+
+  // Unattended access (transparent: a visible badge stays on while enabled)
+  function updateUnattUI(){
+    el("unattToggle").classList.toggle("on", unattCfg.unattended);
+    el("unattToggle").setAttribute("aria-checked", unattCfg.unattended?"true":"false");
+    el("unattBody").style.display = unattCfg.unattended ? "" : "none";
+    el("unattIndicator").classList.toggle("show", unattCfg.unattended);
+    document.body.classList.toggle("hasIndicator", unattCfg.unattended);
+  }
+  if(window.ctrlAPI.getConfig){
+    window.ctrlAPI.getConfig().then(function(c){
+      unattCfg=Object.assign(unattCfg, c||{});
+      el("unattCode").value=unattCfg.code||""; el("autoStart").checked=!!unattCfg.autostart;
+      updateUnattUI();
+      // auto-reconnect on launch if unattended + autostart
+      if(unattCfg.unattended && unattCfg.autostart && unattCfg.code){ setTimeout(startShare, 600); }
+    });
+  }
+  el("unattToggle").addEventListener("click", function(){
+    unattCfg.unattended=!unattCfg.unattended;
+    window.ctrlAPI.setConfig({unattended:unattCfg.unattended});
+    window.ctrlAPI.audit({event: unattCfg.unattended?"unattended_enabled":"unattended_disabled"});
+    updateUnattUI();
+  });
+  el("unattCode").addEventListener("change", function(){ unattCfg.code=this.value.trim().toUpperCase(); this.value=unattCfg.code; window.ctrlAPI.setConfig({code:unattCfg.code}); });
+  el("autoStart").addEventListener("change", function(){ unattCfg.autostart=this.checked; window.ctrlAPI.setConfig({autostart:this.checked}); window.ctrlAPI.setAutoStart(this.checked); });
 
   // Injection availability
   window.ctrlAPI.status().then(function(s){

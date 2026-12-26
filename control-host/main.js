@@ -1,8 +1,24 @@
 'use strict';
-const { app, BrowserWindow, session, desktopCapturer, ipcMain, clipboard } = require('electron');
+const { app, BrowserWindow, session, desktopCapturer, ipcMain, clipboard, dialog } = require('electron');
 const path = require('path');
+const fs = require('fs');
+const os = require('os');
+const dgram = require('dgram');
+const { exec } = require('child_process');
 
 let selectedScreenId = null; // chosen monitor for multi-monitor hosts
+
+// ---- persistent config + audit log (in the app's userData folder) ----
+function cfgPath(){ return path.join(app.getPath('userData'), 'anazk-config.json'); }
+function auditPath(){ return path.join(app.getPath('userData'), 'anazk-audit.log'); }
+function readConfig(){ try { return JSON.parse(fs.readFileSync(cfgPath(), 'utf8')); } catch (e) { return { unattended:false, code:'', autostart:false }; } }
+function writeConfig(c){ try { fs.writeFileSync(cfgPath(), JSON.stringify(c, null, 2)); } catch (e) {} }
+function appendAudit(evt){
+  try {
+    const line = JSON.stringify({ t: new Date().toISOString(), ...evt }) + '\n';
+    fs.appendFileSync(auditPath(), line);
+  } catch (e) {}
+}
 
 // nut-js (community fork) — OS-level input injection. Loaded lazily so the app
 // still opens (in view-only mode) even if the native module is unavailable.
@@ -54,6 +70,70 @@ app.whenReady().then(() => {
   // Clipboard sync (both directions, each gated on the renderer side by consent).
   ipcMain.on('set-clipboard', (_e, text) => { if (typeof text === 'string') clipboard.writeText(text); });
   ipcMain.handle('get-clipboard', () => clipboard.readText());
+
+  // ---- File transfer: save an incoming file to Downloads ----
+  ipcMain.handle('save-file', async (_e, name, bytes) => {
+    try {
+      const safe = String(name || 'file').replace(/[^\w.\- ]+/g, '_').slice(0, 120) || 'file';
+      let dest = path.join(app.getPath('downloads'), safe);
+      let i = 1; const ext = path.extname(safe); const base = safe.slice(0, safe.length - ext.length);
+      while (fs.existsSync(dest)) { dest = path.join(app.getPath('downloads'), base + ' (' + (i++) + ')' + ext); }
+      fs.writeFileSync(dest, Buffer.from(bytes));
+      appendAudit({ event: 'file_received', name: safe, bytes: bytes.byteLength || bytes.length });
+      return { ok: true, path: dest };
+    } catch (e) { return { ok: false, error: e.message }; }
+  });
+  // Host picks a file to send to the viewer
+  ipcMain.handle('pick-file', async () => {
+    const r = await dialog.showOpenDialog(win, { properties: ['openFile'] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    const p = r.filePaths[0];
+    try { const buf = fs.readFileSync(p); return { name: path.basename(p), bytes: buf }; }
+    catch (e) { return null; }
+  });
+
+  // ---- Wake-on-LAN: send a magic packet to a MAC address on the LAN ----
+  ipcMain.handle('wol', async (_e, mac) => {
+    try {
+      const clean = String(mac).replace(/[^0-9a-fA-F]/g, '');
+      if (clean.length !== 12) return { ok: false, error: 'Enter a valid MAC address' };
+      const macBuf = Buffer.from(clean, 'hex');
+      const packet = Buffer.alloc(102);
+      packet.fill(0xff, 0, 6);
+      for (let i = 1; i <= 16; i++) macBuf.copy(packet, i * 6);
+      await new Promise((res, rej) => {
+        const s = dgram.createSocket('udp4');
+        s.once('error', rej);
+        s.bind(() => { s.setBroadcast(true);
+          s.send(packet, 0, packet.length, 9, '255.255.255.255', (err) => { s.close(); err ? rej(err) : res(); });
+        });
+      });
+      appendAudit({ event: 'wake_on_lan', mac: clean });
+      return { ok: true };
+    } catch (e) { return { ok: false, error: e.message }; }
+  });
+
+  // ---- Reboot this computer (owner action; may need privileges) ----
+  ipcMain.handle('reboot', async () => {
+    appendAudit({ event: 'reboot_requested' });
+    const cmd = process.platform === 'win32' ? 'shutdown /r /t 3'
+      : process.platform === 'darwin' ? "osascript -e 'tell app \"System Events\" to restart'"
+      : 'systemctl reboot';
+    return new Promise((res) => exec(cmd, (err) => res({ ok: !err, error: err && err.message })));
+  });
+
+  // ---- Config (unattended access) + auto-start + audit ----
+  ipcMain.handle('get-config', () => readConfig());
+  ipcMain.handle('set-config', (_e, c) => { const cur = readConfig(); const next = { ...cur, ...c }; writeConfig(next); return next; });
+  ipcMain.on('set-autostart', (_e, on) => {
+    try { app.setLoginItemSettings({ openAtLogin: !!on, name: 'Anazk AI Control Host' }); } catch (e) {}
+  });
+  ipcMain.on('audit', (_e, evt) => appendAudit(evt || {}));
+  ipcMain.handle('get-audit', () => {
+    try { return fs.readFileSync(auditPath(), 'utf8').trim().split('\n').slice(-200).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean).reverse(); }
+    catch (e) { return []; }
+  });
+
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
