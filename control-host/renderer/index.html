@@ -5,51 +5,68 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Anazk AI Control Host</title>
 <style>
-  :root{--bg:#0e0a1a;--surface:#191331;--line:#2b2350;--text:#f3f0ff;--muted:#a79fce;--accent:#8b5cf6;--accent2:#e5308a;--ok:#22c55e;--danger:#ef4444}
+  :root{
+    --bg:#0a1122;--bg2:#0d1628;--surface:#121d33;--surface2:#0d1526;--line:rgba(255,255,255,.08);
+    --text:#eaf1fc;--muted:#93a2bf;
+    --blue:#3b82f6;--blue2:#2563eb;--orange:#f97316;--orange2:#fb923c;
+    --grad:linear-gradient(135deg,#3b82f6,#f97316);--ok:#22c55e;--danger:#ef4444}
   *{box-sizing:border-box}
-  body{margin:0;background:radial-gradient(60vmax 40vmax at 80% -10%,rgba(139,92,246,.18),transparent 60%),var(--bg);
-    color:var(--text);font-family:Inter,system-ui,-apple-system,sans-serif;padding:1.4rem;min-height:100vh}
+  body{margin:0;min-height:100vh;padding:1.5rem;color:var(--text);
+    font-family:Inter,system-ui,-apple-system,sans-serif;
+    background:
+      radial-gradient(55vmax 40vmax at 90% -12%,rgba(59,130,246,.22),transparent 60%),
+      radial-gradient(55vmax 42vmax at -10% 112%,rgba(249,115,22,.16),transparent 60%),
+      var(--bg);}
   h1,h2{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;margin:0}
-  .brand{display:flex;align-items:center;gap:.6rem;font-weight:700;font-size:1.15rem}
-  .logo{width:2rem;height:2rem;border-radius:.6rem;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;color:#fff}
-  .card{background:var(--surface);border:1px solid var(--line);border-radius:1rem;padding:1.1rem;margin-top:1rem}
+  .brand{display:flex;align-items:center;gap:.65rem;font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:1.2rem}
+  .brand .sub{color:var(--muted);font-weight:600;font-size:.95rem}
+  .logo{width:2.1rem;height:2.1rem;border-radius:.6rem;background:var(--grad);display:grid;place-items:center;color:#fff;
+    box-shadow:0 6px 18px -6px rgba(59,130,246,.6)}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:1rem;padding:1.15rem;margin-top:.95rem;
+    box-shadow:0 20px 50px -40px rgba(0,0,0,.7)}
+  .card-title{font-family:"Space Grotesk";font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:.7rem}
   .muted{color:var(--muted);font-size:.85rem}
   .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:3rem;width:100%;padding:0 1.2rem;border:1px solid transparent;
-    border-radius:.75rem;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:600;font-size:1rem;cursor:pointer}
-  .btn.ghost{background:transparent;border-color:var(--line);color:var(--text)}
+    border-radius:.8rem;background:var(--grad);color:#fff;font-weight:600;font-size:1rem;cursor:pointer;transition:transform .12s,filter .12s}
+  .btn:hover{filter:brightness(1.07);transform:translateY(-1px)}
+  .btn.ghost{background:rgba(255,255,255,.04);border-color:var(--line);color:var(--text)}
+  .btn.ghost:hover{background:rgba(255,255,255,.09)}
+  .btn.orange{background:linear-gradient(135deg,var(--orange),var(--orange2))}
   .btn.danger{background:linear-gradient(135deg,#ff6f7c,#e23b4e)}
-  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
   .row{display:flex;gap:.6rem;align-items:center}
-  .code{font-family:"Space Grotesk";font-size:2rem;font-weight:700;letter-spacing:.3em;
-    background:linear-gradient(100deg,var(--accent),#c084fc,var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
-  input{flex:1;min-width:0;height:2.6rem;padding:0 .8rem;border-radius:.6rem;background:#0f0b22;border:1px solid var(--line);color:var(--text);font-size:.85rem}
-  select{width:100%;height:2.6rem;padding:0 .6rem;border-radius:.6rem;background:#0f0b22;border:1px solid var(--line);color:var(--text);font-size:.85rem}
-  .chatlog{height:150px;overflow-y:auto;display:flex;flex-direction:column;gap:.4rem;padding:.4rem;background:#0f0b22;border:1px solid var(--line);border-radius:.6rem}
-  .chatlog .msg{max-width:85%;padding:.4rem .6rem;border-radius:.7rem;font-size:.85rem;word-wrap:break-word}
-  .chatlog .msg.me{align-self:flex-end;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
-  .chatlog .msg.them{align-self:flex-start;background:#201a3a;color:var(--text)}
-  .auditlog{max-height:160px;overflow-y:auto;background:#0f0b22;border:1px solid var(--line);border-radius:.6rem;padding:.5rem}
-  .auditlog .arow{font-family:ui-monospace,Menlo,monospace;font-size:.74rem;color:var(--muted);padding:.15rem 0;border-bottom:1px solid rgba(255,255,255,.04)}
+  .code{font-family:"Space Grotesk";font-size:2.15rem;font-weight:700;letter-spacing:.28em;
+    background:linear-gradient(100deg,#3b82f6,#60a5fa,#fb923c,#f97316);-webkit-background-clip:text;background-clip:text;color:transparent}
+  input{flex:1;min-width:0;height:2.7rem;padding:0 .85rem;border-radius:.65rem;background:var(--surface2);border:1px solid var(--line);color:var(--text);font-size:.88rem;outline:none}
+  input:focus{border-color:var(--blue)}
+  select{width:100%;height:2.7rem;padding:0 .6rem;border-radius:.65rem;background:var(--surface2);border:1px solid var(--line);color:var(--text);font-size:.88rem}
+  .chatlog{height:150px;overflow-y:auto;display:flex;flex-direction:column;gap:.4rem;padding:.5rem;background:var(--surface2);border:1px solid var(--line);border-radius:.7rem}
+  .chatlog .msg{max-width:85%;padding:.45rem .65rem;border-radius:.7rem;font-size:.85rem;word-wrap:break-word}
+  .chatlog .msg.me{align-self:flex-end;background:var(--grad);color:#fff}
+  .chatlog .msg.them{align-self:flex-start;background:#1a2740;color:var(--text)}
+  .auditlog{max-height:160px;overflow-y:auto;background:var(--surface2);border:1px solid var(--line);border-radius:.7rem;padding:.55rem}
+  .auditlog .arow{font-family:ui-monospace,Menlo,monospace;font-size:.74rem;color:var(--muted);padding:.2rem 0;border-bottom:1px solid rgba(255,255,255,.05)}
   .unatt-indicator{position:fixed;top:0;left:0;right:0;z-index:50;display:none;align-items:center;justify-content:center;gap:.5rem;
-    background:linear-gradient(90deg,rgba(239,68,68,.95),rgba(229,48,138,.95));color:#fff;font-size:.82rem;font-weight:600;padding:.4rem}
+    background:linear-gradient(90deg,#f97316,#ef4444);color:#fff;font-size:.82rem;font-weight:600;padding:.45rem}
   .unatt-indicator.show{display:flex}
   .unatt-indicator .d{width:.55rem;height:.55rem;border-radius:999px;background:#fff;animation:blink 1.2s infinite}
-  body.hasIndicator{padding-top:2.2rem}
-  .status{display:inline-flex;align-items:center;gap:.5rem;font-weight:600}
-  .dot{width:.6rem;height:.6rem;border-radius:999px;background:var(--muted)}
+  body.hasIndicator{padding-top:2.3rem}
+  .status{display:inline-flex;align-items:center;gap:.55rem;font-weight:600}
+  .dot{width:.65rem;height:.65rem;border-radius:999px;background:var(--muted)}
   .dot.live{background:var(--ok);box-shadow:0 0 0 4px rgba(34,197,94,.18)}
   .switch{display:flex;align-items:center;justify-content:space-between;gap:1rem}
-  .toggle{position:relative;width:3.2rem;height:1.8rem;border-radius:999px;background:#2b2350;border:1px solid var(--line);cursor:pointer;flex:0 0 auto;transition:background .2s}
-  .toggle::after{content:"";position:absolute;top:2px;left:2px;width:1.4rem;height:1.4rem;border-radius:999px;background:#fff;transition:left .2s}
-  .toggle.on{background:linear-gradient(135deg,var(--accent),var(--accent2))}
-  .toggle.on::after{left:1.6rem}
-  .banner{display:none;align-items:center;gap:.8rem;background:linear-gradient(135deg,rgba(239,68,68,.22),rgba(229,48,138,.18));
-    border:1px solid rgba(239,68,68,.5);border-radius:.85rem;padding:.85rem 1rem;margin-top:1rem;font-weight:600}
+  .toggle{position:relative;width:3.3rem;height:1.85rem;border-radius:999px;background:#1c2942;border:1px solid var(--line);cursor:pointer;flex:0 0 auto;transition:background .2s}
+  .toggle::after{content:"";position:absolute;top:2px;left:2px;width:1.45rem;height:1.45rem;border-radius:999px;background:#fff;transition:left .2s}
+  .toggle.on{background:var(--grad)}
+  .toggle.on::after{left:1.65rem}
+  .banner{display:none;align-items:center;gap:.8rem;background:linear-gradient(135deg,rgba(249,115,22,.22),rgba(239,68,68,.18));
+    border:1px solid rgba(249,115,22,.55);border-radius:.85rem;padding:.85rem 1rem;margin-top:1rem;font-weight:600}
   .banner.show{display:flex}
   .banner .rec{width:.7rem;height:.7rem;border-radius:999px;background:var(--danger);animation:blink 1.2s infinite}
   @keyframes blink{50%{opacity:.25}}
-  .warn{color:#fca5a5;font-size:.82rem;margin-top:.6rem}
-  small code{background:#0f0b22;border:1px solid var(--line);padding:.05rem .35rem;border-radius:.3rem}
+  .warn{color:#fdba74;font-size:.82rem;margin-top:.6rem}
+  small code{background:var(--surface2);border:1px solid var(--line);padding:.05rem .35rem;border-radius:.3rem}
+  .linkbox{background:var(--surface2);border:1px solid var(--line);border-radius:.7rem;padding:.75rem;margin-top:.5rem}
 </style>
 </head>
 <body>
@@ -94,7 +111,7 @@
     </div>
     <div class="warn" id="nutWarn" style="display:none"></div>
     <div style="margin-top:1rem;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
-      <button class="btn ghost" id="sendClip" style="width:auto;min-height:2.4rem">Send my clipboard</button>
+      <button class="btn orange" id="sendClip" style="width:auto;min-height:2.4rem">Send my clipboard</button>
       <span class="muted" id="clipStatus" style="font-size:.8rem"></span>
     </div>
   </div>
@@ -110,7 +127,7 @@
 
   <div class="card" id="toolsCard" style="display:none">
     <div style="font-weight:600;margin-bottom:.6rem">Files &amp; tools</div>
-    <button class="btn ghost" id="sendFile" style="margin-bottom:.5rem">Send a file to viewer</button>
+    <button class="btn orange" id="sendFile" style="margin-bottom:.5rem">Send a file to viewer</button>
     <div class="muted" id="fileStatus" style="font-size:.8rem;min-height:1rem"></div>
     <div class="row" style="margin-top:.7rem">
       <input id="wolMac" placeholder="Wake-on-LAN MAC e.g. AA:BB:CC:DD:EE:FF" />
